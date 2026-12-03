@@ -1,0 +1,6 @@
+{
+  "name": "ByteMind",
+  "description": "Aplikasi pembelajaran, tes, dan penilaian standar layanan tim toko ByteMind",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
