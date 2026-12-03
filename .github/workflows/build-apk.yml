@@ -1,0 +1,43 @@
+name: Build APK ByteMind
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      # debug.keystore tidak ikut di repo, jadi dibuat saat build
+      - name: Buat debug.keystore
+        run: >
+          keytool -genkeypair -keystore debug.keystore -storepass android -keypass android
+          -alias androiddebugkey -keyalg RSA -keysize 2048 -validity 10000
+          -dname "CN=Android Debug,O=Android,C=US"
+
+      - name: Build APK
+        run: bash gradlew :app:assembleDebug --no-daemon
+
+      - name: Ganti nama APK
+        run: cp app/build/outputs/apk/debug/app-debug.apk ByteMind.apk
+
+      - name: Terbitkan di Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: >
+          gh release create "build-${{ github.run_number }}" ByteMind.apk
+          --title "ByteMind build ${{ github.run_number }}"
+          --notes "APK uji coba"
