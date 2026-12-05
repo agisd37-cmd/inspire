@@ -1,5 +1,7 @@
 package com.example.data.remote
 
+import com.example.data.model.DashPenilaian
+import com.example.data.model.DashRow
 import com.example.data.model.HomeData
 import com.example.data.model.PdfConfig
 import com.example.data.model.TestOption
@@ -280,6 +282,58 @@ class ByteMindApiClient {
             wonder = data.optString("wonder").takeIf { it.isNotBlank() && it != "null" },
             kasir = data.optString("kasir").takeIf { it.isNotBlank() && it != "null" }
         )
+    }
+
+    suspend fun dashboard(token: String): List<DashRow> {
+        val arr = callRaw("dashboard", listOf(token)) as? JSONArray
+            ?: throw ApiException("Data dashboard tidak tersedia. Pastikan Apps Script versi terbaru sudah di-deploy.")
+        return buildList {
+            for (idx in 0 until arr.length()) {
+                val r = arr.optJSONObject(idx) ?: continue
+                val penArr = r.optJSONArray("pen") ?: JSONArray()
+                val pen = buildList {
+                    for (j in 0 until penArr.length()) {
+                        val p = penArr.optJSONObject(j) ?: continue
+                        val detail = mutableMapOf<Int, String>()
+                        runCatching {
+                            val d = JSONObject(p.optString("det").ifBlank { "{}" })
+                            val keys = d.keys()
+                            while (keys.hasNext()) {
+                                val k = keys.next()
+                                val i = k.toIntOrNull() ?: continue
+                                detail[i] = d.optString(k)
+                            }
+                        }
+                        add(
+                            DashPenilaian(
+                                date = p.optString("d"),
+                                score = parseNullableInt(p.opt("s")) ?: 0,
+                                by = p.optString("by"),
+                                detail = detail,
+                                note = p.optString("note")
+                            )
+                        )
+                    }
+                }
+                add(
+                    DashRow(
+                        nik = r.optString("nik"),
+                        nama = r.optString("nama"),
+                        jab = r.optString("jab"),
+                        track = r.optString("track"),
+                        pre = parseNullableInt(r.opt("pre")),
+                        preAt = r.optString("preAt"),
+                        done = parseIntList(r.optJSONArray("done")),
+                        req = parseIntList(r.optJSONArray("req")),
+                        post = parseNullableInt(r.opt("post")),
+                        postAt = r.optString("postAt"),
+                        att = r.optInt("att", 0),
+                        pass = r.optBoolean("pass", false),
+                        pen = pen
+                    )
+                )
+            }
+        }
     }
 
     private fun parseNullableInt(raw: Any?): Int? {

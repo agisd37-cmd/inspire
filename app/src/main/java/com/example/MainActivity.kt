@@ -24,10 +24,12 @@ import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Assessment
+import androidx.compose.material.icons.outlined.BarChart
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Home
 import androidx.compose.material.icons.outlined.MenuBook
 import androidx.compose.material.icons.rounded.Assessment
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Groups
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.MenuBook
@@ -67,6 +69,7 @@ import com.example.data.model.HomeData
 import com.example.ui.AppScreen
 import com.example.ui.BottomTab
 import com.example.ui.ByteMindViewModel
+import com.example.ui.screens.AdminDashboardScreen
 import com.example.ui.screens.ChangePinScreen
 import com.example.ui.screens.DailyAssessmentScreen
 import com.example.ui.screens.HomeScreen
@@ -296,6 +299,16 @@ fun ByteMindApp(
                                             onOpenAssessment = viewModel::openAssessment
                                         )
                                     }
+
+                                    BottomTab.DASHBOARD -> {
+                                        AdminDashboardScreen(
+                                            rows = state.dashRows,
+                                            materi = state.materi,
+                                            isLoading = state.isLoadingDash,
+                                            errorMessage = state.dashError,
+                                            onRefresh = viewModel::loadDashboard
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -406,6 +419,9 @@ private fun ByteMindBottomBar(
         if (home.isSV || home.isAdmin) {
             add(BottomTab.TOTAL)
         }
+        if (home.isAdmin) {
+            add(BottomTab.DASHBOARD)
+        }
     }
 
     NavigationBar(
@@ -418,6 +434,7 @@ private fun ByteMindBottomBar(
                 BottomTab.MATERI -> Icons.Rounded.MenuBook to Icons.Outlined.MenuBook
                 BottomTab.REKAPAN -> Icons.Rounded.Assessment to Icons.Outlined.Assessment
                 BottomTab.TOTAL -> Icons.Rounded.Groups to Icons.Outlined.Groups
+                BottomTab.DASHBOARD -> Icons.Rounded.BarChart to Icons.Outlined.BarChart
             }
             NavigationBarItem(
                 selected = selected,

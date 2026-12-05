@@ -5,6 +5,7 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.data.local.MateriRepository
 import com.example.data.local.SessionManager
+import com.example.data.model.DashRow
 import com.example.data.model.HomeData
 import com.example.data.model.MateriData
 import com.example.data.model.MateriModule
@@ -29,7 +30,8 @@ enum class BottomTab(val label: String) {
     BERANDA("Beranda"),
     MATERI("Materi"),
     REKAPAN("Rekapan"),
-    TOTAL("Total")
+    TOTAL("Total"),
+    DASHBOARD("Dashboard")
 }
 
 sealed interface AppScreen {
@@ -72,6 +74,11 @@ data class ByteMindUiState(
     val totalsError: String? = null,
     val isSavingAssessment: Boolean = false,
     val isResettingPinNik: String? = null,
+
+    // Dashboard Admin state
+    val dashRows: List<DashRow>? = null,
+    val isLoadingDash: Boolean = false,
+    val dashError: String? = null,
 
     // Change PIN state
     val isChangingPin: Boolean = false,
@@ -304,10 +311,35 @@ class ByteMindViewModel(application: Application) : AndroidViewModel(application
         val home = _uiState.value.home
         if (tab == BottomTab.REKAPAN && home?.isAdmin == true) return
         if (tab == BottomTab.TOTAL && home?.isAdmin != true && home?.isSV != true) return
+        if (tab == BottomTab.DASHBOARD && home?.isAdmin != true) return
 
         _uiState.update { it.copy(screen = AppScreen.MainTabs(tab)) }
         if (tab == BottomTab.TOTAL && _uiState.value.totalsData == null) {
             loadTotals(_uiState.value.selectedDate)
+        }
+        if (tab == BottomTab.DASHBOARD) {
+            loadDashboard()
+        }
+    }
+
+    fun loadDashboard() {
+        val token = _uiState.value.token ?: return
+        if (_uiState.value.isLoadingDash) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isLoadingDash = true, dashError = null) }
+            try {
+                val rows = api.dashboard(token)
+                _uiState.update { it.copy(dashRows = rows, isLoadingDash = false, dashError = null) }
+            } catch (e: SessionExpiredException) {
+                handleSessionExpired(e.message)
+            } catch (e: Exception) {
+                _uiState.update {
+                    it.copy(
+                        isLoadingDash = false,
+                        dashError = e.message ?: "Gagal memuat dashboard."
+                    )
+                }
+            }
         }
     }
 

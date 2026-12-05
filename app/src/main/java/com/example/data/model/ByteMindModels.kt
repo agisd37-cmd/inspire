@@ -133,3 +133,31 @@ data class PdfConfig(
         }
     }
 }
+
+/* ---------- Dashboard Admin ---------- */
+data class DashPenilaian(
+    val date: String,          // yyyy-MM-dd
+    val score: Int,
+    val by: String,
+    val detail: Map<Int, String>, // index checklist -> "y" / "n" / "na"
+    val note: String
+)
+
+data class DashRow(
+    val nik: String,
+    val nama: String,
+    val jab: String,
+    val track: String,
+    val pre: Int?,
+    val preAt: String,
+    val done: List<Int>,
+    val req: List<Int>,
+    val post: Int?,
+    val postAt: String,
+    val att: Int,
+    val pass: Boolean,
+    val pen: List<DashPenilaian>
+) {
+    val avgPen: Int?
+        get() = if (pen.isEmpty()) null else Math.round(pen.sumOf { it.score }.toDouble() / pen.size).toInt()
+}
